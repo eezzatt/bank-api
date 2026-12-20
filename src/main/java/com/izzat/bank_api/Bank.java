@@ -1,31 +1,28 @@
 package com.izzat.bank_api;
-import java.util.Map;
-import java.util.HashMap;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class Bank {
-    private Map<String, BankAccount> accounts;
+    private final AccountRepository accountRepo;
 
-    public Bank() {
-        accounts = new HashMap<>();
+    public Bank(AccountRepository accountRepo) {
+        this.accountRepo = accountRepo;
     }
 
     public void createAccount(String id, String owner, double initialBalance) {
-        if (accounts.containsKey(id)) {
+        if (accountRepo.existsById(id)) {
             throw new IllegalArgumentException("Account with ID " + id + " already exists.");
         }
-        BankAccount account = new BankAccount(owner, initialBalance);
-        accounts.put(id, account);
+        BankAccount account = new BankAccount(id, owner, initialBalance);
+        accountRepo.save(account);
     }
 
     public BankAccount getAccount(String id) {
-        if (!accounts.containsKey(id)) {
-            throw new AccountNotFoundException("Account with ID " + id + " does not exist.");
-        }
-        return accounts.get(id);
+        return accountRepo.findById(id).orElseThrow(() -> new AccountNotFoundException("Account with ID " + id + " does not exist."));
     }
 
+    @Transactional
     public TransferResponse transfer(String fromId, String toId, double amount) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Amount must be positive.");
@@ -43,13 +40,15 @@ public class Bank {
         BankAccount toAccount = getAccount(toId);
         fromAccount.withdraw(amount);
         toAccount.deposit(amount);
+        accountRepo.save(fromAccount);
+        accountRepo.save(toAccount);
 
         return new TransferResponse(fromId, toId, amount, fromAccount.getBalance(), toAccount.getBalance());
     }
 
     public double getTotalBalance() {
         double total = 0;
-        for (BankAccount account : accounts.values()) {
+        for (BankAccount account : accountRepo.findAll()) {
             total += account.getBalance();
         }
         return total;

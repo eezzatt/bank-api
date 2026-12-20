@@ -1,16 +1,20 @@
 package com.izzat.bank_api;
-import java.util.List;
-import java.util.ArrayList;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+
+@Entity
 public class BankAccount {
+    @Id private String id;
     private String owner;
     private double balance;
-    private List<String> transactions;
 
-    public BankAccount(String owner, double balance) {
+    protected BankAccount() {}
+
+    public BankAccount(String id, String owner, double balance) {
+        this.id = id;
         this.owner = owner;
         this.balance = balance;
-        this.transactions = new ArrayList<>();
     }
 
     public void deposit(double amount) {
@@ -18,7 +22,6 @@ public class BankAccount {
             throw new IllegalArgumentException("Deposit must be positive.");
         }
         balance += amount;
-        transactions.add("Deposited " + amount);
         System.out.println("Deposited " + amount + ". New balance is " + balance);
     }
 
@@ -29,17 +32,16 @@ public class BankAccount {
             throw new IllegalStateException("Insufficient funds. Current balance is " + balance);
         } else {
             balance -= amount;
-            transactions.add("Withdrew " + amount);
             System.out.println("Withdrew " + amount + ". New balance is " + balance);
         }
     }
 
-    public double getBalance() {
-        return balance;
+    public String getId() {
+        return id;
     }
 
-    public List<String> getTransactions() {
-        return List.copyOf(transactions);
+    public double getBalance() {
+        return balance;
     }
 
     public String getOwner() {
